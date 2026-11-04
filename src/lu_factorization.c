@@ -6,16 +6,10 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
-
-typedef struct LUResult{
-    double *L; // lower triangular matrix
-    double *U; // upper triangular matrix
-    int *P; // permutation matrix
-    int n; // matrix dimension (n x n)
-} LUResult;
+#include "lu_factorization.h"
 
 
-void flatten_matrix(double *matrix, int n, double *flattened) {
+void flatten_matrix(int n, double (*matrix)[n], double *flattened) {
     int i, j;
     for (i = 0; i < n; i++) {
         for (j = 0; j < n; j++) {
@@ -122,11 +116,5 @@ int LUFactorization(double *A, int n, LUResult *result) {
             }
         }
     }
-    return 0;
-}
-
-
-
-int main() {
     return 0;
 }
