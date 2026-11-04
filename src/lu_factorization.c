@@ -15,6 +15,15 @@ typedef struct LUResult{
 } LUResult;
 
 
+void flatten_matrix(double *matrix, int n, double *flattened) {
+    int i, j;
+    for (i = 0; i < n; i++) {
+        for (j = 0; j < n; j++) {
+            flattened[i * n + j] = matrix[i][j];
+        }
+    }
+}
+
 int initLUResult(LUResult *result, int n) {
     // result->L = (double *)malloc(sizeof(double) * n * n);
     // result->U = (double *)malloc(sizeof(double) * n * n);
