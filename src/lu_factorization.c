@@ -1,18 +1,18 @@
 /**
- * Starting from https://johnfoster.pge.utexas.edu/numerical-methods-book/LinearAlgebra_LU.html
+ * Reference: https://johnfoster.pge.utexas.edu/numerical-methods-book/LinearAlgebra_LU.html
  */
 
-#include <cmath>
+#include <math.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
 
-struct LUResult {
+typedef struct LUResult{
     double *L; // lower triangular matrix
     double *U; // upper triangular matrix
     int *P; // permutation matrix
     int n; // matrix dimension (n x n)
-};
+} LUResult;
 
 
 int initLUResult(LUResult *result, int n) {
@@ -54,34 +54,7 @@ int initLUResult(LUResult *result, int n) {
     return 0;
 }
 
-void LUFactorization(double *A, int n, LUResult *result) {
-// """
-//     Computes the LU decomposition of a square matrix via Doolittle's algorithm (no pivoting) such that A = L @ U.
-
-//     Parameters:
-//         matrix (ndarray): A square matrix of shape (n, n)
-
-//     Returns:
-//         L (ndarray): Lower triangular matrix with 1s on the diagonal
-//         U (ndarray): Upper triangular matrix
-
-//     Notes:
-//         Does not use partial pivoting. Prefer plu_decomposition for numerical stability when pivots may be small or zero.
-//     """
-//     n = matrix.shape[0]
-//     L = np.eye(n, dtype=float)
-//     U = matrix.copy().astype(float)
-    
-//     for i in range(n):
-//         for j in range(i + 1, n):
-//             # Calculate the multiplier factor
-//             factor = U[j, i] / U[i, i]
-//             L[j, i] = factor
-//             # Eliminate the entry below the pivot
-//             U[j, i:] -= factor * U[i, i:]
-            
-//     return L, U
-
+int LUFactorization(double *A, int n, LUResult *result) {
     /**
     * @brief Computes the LU decomposition of a square matrix via Doolittle's algorithm (no pivoting) such that A = L @ U.
     * 
@@ -91,41 +64,56 @@ void LUFactorization(double *A, int n, LUResult *result) {
     * @param A The input matrix.
     * @param n The dimension of the matrix.
     * @param result The struct containing the L, U, and P matrices.
-    * @return void
+    * @return 0 if successful, -1 if an error occurs
     */
+
     if (result == NULL || result->L == NULL || result->U == NULL || result->P == NULL) {
         fprintf(stderr, "Error: result is NULL or one of the matrices is NULL\n");
-        return;
+        return -1;
     }
 
+    // copy A to U and initialize L to identity and P to identity permutation.
     memcpy(result->U, A, sizeof(double) * n * n);
     memset(result->L, 0, sizeof(double) * n * n);
     memset(result->P, 0, sizeof(int) * n);
     
-    // set L to identity matrix
     int i;
+
+    // set L to identity matrix and P to identity permutation. Storing P as a 
+    // vector of indices, where P[i] = i means that the i-th row/column is not swapped.
     for (i=0; i<n; i++) {
         result->L[i*n+i] = 1.0;
-        result->P[i*n+i] = 1.0;
+        result->P[i] = i;
     }
 
-
-    int i;  // i is row/column index of the pivot element
+    // i is row/column index of the pivot element
     for (i=0; i<n; i++) {
 
-        int j;  // j is row index of the element to be eliminated
-        for (j=i+1; j<n; j++) {
+        // Check that pivot (diagonal) element is not zero or  close to zero
+        if (fabs(result->U[i*n + i]) < 1e-10) {
+            fprintf(stderr, "Error: Pivot element is zero or close to zero");
+            fprintf(stderr, "Error: Pivot element is %f in row %d\n", result->U[i*n + i], i);
+            return -1;
+        }
+
+        // j is row index of the element to be eliminated
+        for (int j=i+1; j<n; j++) {
             // Loop through rows, starting from the next row (i+1)
-            int index = j*n+i;
             
-            double factor = A[j*n+i] / A[i*n+i];
-            A[j*n+i] = factor;
-            for (k=i; k<n; k++) {
+            double factor = result->U[j*n + i] / result->U[i*n + i];
+
+            // update L with the multiplier factor
+            result->L[j*n + i] = factor;
+
+            // update U by eliminating the element below the pivot
+            for (int k=i; k<n; k++) {
                 // Loop through columns, starting from the pivot column (i)
-                A[j*n+k] -= factor * A[i*n+k];
+                result->U[j*n + k] -= factor * result->U[i*n + k];
+
             }
         }
     }
+    return 0;
 }
 
 
