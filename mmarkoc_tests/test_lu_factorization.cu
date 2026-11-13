@@ -3,8 +3,10 @@
 #include <math.h>
 #include <string.h>
 #include <cuda.h>
+#include <unistd.h>
 
 #define BLOCK_SIZE 3
+#define TILE_WIDTH 3
 
 typedef struct LUResult{
     double *L; // lower triangular matrix
@@ -171,6 +173,38 @@ void matmul(double *A, double *B, double *C, int n) {
     }
 }
 
+__global__
+void matmul_kernel(double *M, double *N, double *P, int n){
+	__shared__ double Mds[TILE_WIDTH][TILE_WIDTH];
+	__shared__ double Nds[TILE_WIDTH][TILE_WIDTH];
+
+	int bx = blockIdx.x; int by = blockIdx.y;
+	int tx = threadIdx.x; int ty = threadIdx.y;
+
+	int Row = by * TILE_WIDTH + ty;
+	int Col = bx * TILE_WIDTH + tx;
+
+	double Pvalue = 0;
+	for (int ph = 0; ph < n/TILE_WIDTH; ++ph){
+		
+		if ((Row < n) && (ph*TILE_WIDTH+tx) < n)
+			Mds[ty][tx] = M[Row*n + ph*TILE_WIDTH + tx];
+		else Mds[ty][tx] = 0.0f;
+		if ((ph*TILE_WIDTH+ty) < n && Col < n)
+			Nds[ty][tx] = N[(ph*TILE_WIDTH + ty)*n + Col];
+		else Nds[ty][tx] = 0.0f;
+		__syncthreads();
+
+		for (int k = 0; k < TILE_WIDTH; ++k){
+			Pvalue += Mds[ty][k] * Nds[k][tx];
+		}
+		__syncthreads();
+	}
+
+	if (Row < n && Col < n)
+		P[Row*n + Col] = Pvalue;
+}
+
 
 int main(int argc, const char *argv[]){
 
@@ -182,7 +216,22 @@ int main(int argc, const char *argv[]){
     initLUResult(&result, n);
     LUfactorization(A, n, &result);
 
-    matmul(result.L, result.U, LU, n);
+	size_t matrix_size = sizeof(double) * n * n;
+	double *L_d, *U_d, *LU_d;
+	cudaMalloc((void **) &L_d,matrix_size);
+	cudaMalloc((void **) &U_d,matrix_size);
+	cudaMalloc((void **) &LU_d,matrix_size);
+
+	cudaMemcpy(L_d,result.L,matrix_size,cudaMemcpyHostToDevice);
+	cudaMemcpy(U_d,result.U,matrix_size,cudaMemcpyHostToDevice);
+
+	dim3 dimGrid((n+BLOCK_SIZE-1)/BLOCK_SIZE, (n+BLOCK_SIZE-1/BLOCK_SIZE));
+	dim3 dimBlock(BLOCK_SIZE,BLOCK_SIZE);
+    matmul_kernel<<<dimGrid,dimBlock>>>(L_d, U_d, LU_d, n);
+	//matmul(result.L,result.U,LU,n);
+
+	cudaMemcpy(LU,LU_d,matrix_size,cudaMemcpyDeviceToHost);
+	
     double max_err = 0.0;
     for (int i = 0; i < n * n; i++) {
         double err = fabs(A[i] - LU[i]);
@@ -191,6 +240,9 @@ int main(int argc, const char *argv[]){
     printf("max |A - L*U| = %g\n", max_err);
     if (max_err > 1e-10) return 1;  // fail
 
+	cudaFree(L_d);
+	cudaFree(U_d);
+	cudaFree(LU_d);
     free(result.L);
     free(result.U);
     free(result.P);
