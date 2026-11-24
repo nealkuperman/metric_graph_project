@@ -10,5 +10,7 @@ typedef struct LUResult{
 
 int initLUResult(LUResult *result, int n);
 int LUFactorization(double *A, int n, LUResult *result);
+int PLUFactorization(double *A, int n, LUResult *result);
+void flatten_matrix(int n, double (*matrix)[n], double *flattened);
 
 #endif
