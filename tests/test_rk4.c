@@ -38,6 +38,7 @@ static int check_time_convergence(const double *A, const double *profile) {
         }
         for (int step = 0; step < steps; step++) {
             rk4_step(A, NUM_NODES, dt, u_old, u_new,
+                    NULL, NULL, NULL,
                      k1, k2, k3, k4, u_stage);
             for (int i = 0; i < NUM_NODES; i++) {
                 u_old[i] = u_new[i];
@@ -116,7 +117,9 @@ int main(void) {
     double expected_scale = 1.0;
     for (int step = 1; step <= 20; step++) {
         rk4_step(A, NUM_NODES, 0.1, u_old, u_new,
+                NULL, NULL, NULL,
                  k1, k2, k3, k4, u_stage);
+                 
         expected_scale *= 3.0 / 8.0;
         for (int i = 0; i < NUM_NODES; i++) {
             double expected = expected_scale * profile[i];

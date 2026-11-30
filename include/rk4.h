@@ -10,6 +10,7 @@
  */
 void rk4_step(const double *A, int n, double dt,
               const double *u_old, double *u_new,
+              const double *g_start, const double *g_mid, const double *g_end,
               double *k1, double *k2, double *k3, double *k4,
               double *u_stage);
 

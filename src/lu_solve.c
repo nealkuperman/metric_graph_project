@@ -4,6 +4,7 @@
 #include <math.h>
 
 int LUSolve(const LUResult *result, const double *b, double *x) {
+    
     if (result == NULL || b == NULL || x == NULL ||
         result->L == NULL || result->U == NULL ||
         result->P == NULL || result->n <= 0) {

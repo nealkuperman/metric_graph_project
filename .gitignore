@@ -15,8 +15,14 @@ tests/test_reaction_diffusion_fd
 tests/test_backward_euler
 tests/test_manufactured_solution
 tests/test_rk4
+tests/test_manufactured_solution_rk4
 experiments/compare_rk4_backward_euler
 experiments/rk4_vs_backward_euler.csv
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
 # IDE / OS
 .vscode/
 .idea/
