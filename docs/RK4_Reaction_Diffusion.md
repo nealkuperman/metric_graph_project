@@ -1,4 +1,4 @@
-# RK4 for reaction–diffusion on our metric graph
+# RK4 for reaction–diffusion on a metric graph
 
 This doc explains the fourth-order explicit Runge–Kutta method (RK4) and how it can be used for the three-parallel-edge reaction–diffusion metric graph problem. The RK4 time step is given in [rk4.c](../src/rk4.c), and validated in [test_rk4.c](../tests/test_rk4.c). The backward Euler matrix builder is in [backward_euler.c](../src/backward_euler.c).
 

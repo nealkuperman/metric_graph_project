@@ -21,3 +21,4 @@ experiments/rk4_vs_backward_euler.csv
 .vscode/
 .idea/
 .DS_Store
+scratch/
