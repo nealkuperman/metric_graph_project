@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
-#include "../src/lu_factorization.h"
+#include "../include/lu_factorization.h"
 
 void matmul(double *A, double *B, double *C, int n) {
     int i, j, k;
