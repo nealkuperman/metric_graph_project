@@ -9,6 +9,7 @@ CPPFLAGS = -I$(INCLUDE) -I$(MODEL)
 NVCC      = nvcc
 NVCCFLAGS = -std=c++11 -O2
 GPU_TESTS = test_rk4_gpu
+GPU_N     ?= 3
 
 TESTS = \
     test_lu_factorization \
@@ -17,8 +18,7 @@ TESTS = \
     test_backward_euler \
     test_manufactured_solution \
     test_rk4 \
-    test_manufactured_solution_rk4 \
-    test_rk4_gpu
+    test_manufactured_solution_rk4
 
 LU_FACTORIZATION_SOURCES = \
     test_lu_factorization.c \
@@ -101,9 +101,9 @@ RK4_GPU_HEADERS = \
     $(MODEL)/reaction_diffusion_fd.h
 
 RK4_GPU_C_OBJECTS = \
-    rk4_cpu_for_gpu.o \
-    metric_graph_for_gpu.o \
-    reaction_diffusion_for_gpu.o
+    rk4.o \
+    metric_graph.o \
+    reaction_diffusion_fd.o
 
 all: $(TESTS)
 
@@ -128,13 +128,13 @@ test_rk4: $(RK4_SOURCES) $(RK4_HEADERS)
 test_manufactured_solution_rk4: $(RK4_MANUFACTURED_SOURCES) $(RK4_MANUFACTURED_HEADERS)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $(RK4_MANUFACTURED_SOURCES) $(LDLIBS)
 
-rk4_cpu_for_gpu.o: $(SRC)/rk4.c $(INCLUDE)/rk4.h
+rk4.o: $(SRC)/rk4.c $(INCLUDE)/rk4.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
-metric_graph_for_gpu.o: $(SRC)/metric_graph.c $(INCLUDE)/metric_graph.h
+metric_graph.o: $(SRC)/metric_graph.c $(INCLUDE)/metric_graph.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
-reaction_diffusion_for_gpu.o: $(MODEL)/reaction_diffusion_fd.c $(MODEL)/reaction_diffusion_fd.h $(INCLUDE)/metric_graph.h
+reaction_diffusion_fd.o: $(MODEL)/reaction_diffusion_fd.c $(MODEL)/reaction_diffusion_fd.h $(INCLUDE)/metric_graph.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
 
 test_rk4_gpu: $(RK4_GPU_SOURCES) $(RK4_GPU_HEADERS) $(RK4_GPU_C_OBJECTS)
@@ -150,11 +150,10 @@ test: all
 gpu: $(GPU_TESTS)
 
 test_gpu: gpu
-	./test_rk4_gpu
-
+	./test_rk4_gpu $(GPU_N)
 
 clean:
-    rm -f $(TESTS) $(GPU_TESTS) $(RK4_GPU_CPU_OBJECT) test_lu
+	rm -f $(TESTS) $(GPU_TESTS) $(RK4_GPU_C_OBJECTS) test_lu
 	rm -rf *.dSYM
 
 .PHONY: all gpu test test_gpu clean
