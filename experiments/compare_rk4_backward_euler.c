@@ -150,6 +150,7 @@ int main(int argc, char **argv) {
     // ========================================================
     for (int step = 1; step <= NUM_STEPS; step++) {
         rk4_step(A, n, DT, rk4_old, rk4_new,
+                 NULL, NULL, NULL,
                  k1, k2, k3, k4, u_stage);
         if (LUSolve(&factor, be_old, be_new) != 0) {
             fprintf(stderr, "Backward Euler solve failed at step %d\n", step);
