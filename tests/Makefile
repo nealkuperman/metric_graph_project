@@ -91,7 +91,7 @@ RK4_MANUFACTURED_HEADERS = \
     $(MODEL)/reaction_diffusion_fd.h
 
 RK4_GPU_SOURCES = \
-    rk4_gpu_test.cu \
+    test_rk4_gpu.cu \
     $(SRC)/rk4_gpu.cu
 
 RK4_GPU_C_SOURCES = \
