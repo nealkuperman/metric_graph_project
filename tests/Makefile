@@ -6,6 +6,10 @@ MODEL    = ../models
 INCLUDE  = ../include
 CPPFLAGS = -I$(INCLUDE) -I$(MODEL)
 
+NVCC      = nvcc
+NVCCFLAGS = -std=c++11 -O2
+GPU_TESTS = test_rk4_gpu
+
 TESTS = \
     test_lu_factorization \
     test_lu_solve \
@@ -13,7 +17,8 @@ TESTS = \
     test_backward_euler \
     test_manufactured_solution \
     test_rk4 \
-    test_manufactured_solution_rk4
+    test_manufactured_solution_rk4 \
+    test_rk4_gpu
 
 LU_FACTORIZATION_SOURCES = \
     test_lu_factorization.c \
@@ -85,6 +90,21 @@ RK4_MANUFACTURED_HEADERS = \
     $(INCLUDE)/metric_graph.h \
     $(MODEL)/reaction_diffusion_fd.h
 
+RK4_GPU_SOURCES = \
+    rk4_gpu_test.cu \
+    $(SRC)/rk4_gpu.cu
+
+RK4_GPU_HEADERS = \
+    $(INCLUDE)/rk4_gpu.h \
+    $(INCLUDE)/rk4.h \
+    $(INCLUDE)/metric_graph.h \
+    $(MODEL)/reaction_diffusion_fd.h
+
+RK4_GPU_C_OBJECTS = \
+    rk4_cpu_for_gpu.o \
+    metric_graph_for_gpu.o \
+    reaction_diffusion_for_gpu.o
+
 all: $(TESTS)
 
 test_lu_factorization: $(LU_FACTORIZATION_SOURCES) $(LU_FACTORIZATION_HEADERS)
@@ -108,14 +128,33 @@ test_rk4: $(RK4_SOURCES) $(RK4_HEADERS)
 test_manufactured_solution_rk4: $(RK4_MANUFACTURED_SOURCES) $(RK4_MANUFACTURED_HEADERS)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $(RK4_MANUFACTURED_SOURCES) $(LDLIBS)
 
+rk4_cpu_for_gpu.o: $(SRC)/rk4.c $(INCLUDE)/rk4.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
+
+metric_graph_for_gpu.o: $(SRC)/metric_graph.c $(INCLUDE)/metric_graph.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
+
+reaction_diffusion_for_gpu.o: $(MODEL)/reaction_diffusion_fd.c $(MODEL)/reaction_diffusion_fd.h $(INCLUDE)/metric_graph.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ $<
+
+test_rk4_gpu: $(RK4_GPU_SOURCES) $(RK4_GPU_HEADERS) $(RK4_GPU_C_OBJECTS)
+	$(NVCC) $(CPPFLAGS) $(NVCCFLAGS) -o $@ \
+	    $(RK4_GPU_SOURCES) $(RK4_GPU_C_OBJECTS) $(LDLIBS)
+
 test: all
 	@for t in $(TESTS); do \
 		echo "=== $$t ==="; \
 		./$$t || exit 1; \
 	done
 
+gpu: $(GPU_TESTS)
+
+test_gpu: gpu
+	./test_rk4_gpu
+
+
 clean:
-	rm -f $(TESTS) test_lu
+    rm -f $(TESTS) $(GPU_TESTS) $(RK4_GPU_CPU_OBJECT) test_lu
 	rm -rf *.dSYM
 
-.PHONY: all test clean
+.PHONY: all gpu test test_gpu clean
