@@ -19,6 +19,7 @@ tests/test_manufactured_solution_rk4
 tests/test_rk4_gpu
 experiments/compare_rk4_backward_euler
 experiments/rk4_vs_backward_euler.csv
+experiments/cpu_gpu_rk4_benchmark
 # Python
 .venv/
 __pycache__/
