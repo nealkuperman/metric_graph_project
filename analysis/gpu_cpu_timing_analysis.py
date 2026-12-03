@@ -92,16 +92,16 @@ def plot_total_runtime_vs_h(gpu_summary, cpu_summary):
     fig.tight_layout()
     return fig, ax
 
-def plot_throughput_vs_n(gpu_summary, cpu_summary):
-    # Throughput (GFLOP/s) vs total unknowns (n)
+def plot_throughput_vs_N(gpu_summary, cpu_summary):
+    # Throughput (GFLOP/s) vs nodes per edge (N)
     fig, ax = plt.subplots(figsize=(6, 4.5))
     for f, g in gpu_summary.groupby("dt_factor"):
-        ax.plot(g["n"], g["gflops"], marker=markers[f], label=rf"GPU, dt = {f} $h^2$")
+        ax.plot(g["N"], g["gflops"], marker=markers[f], label=rf"GPU, dt = {f} $h^2$")
     for f, c in cpu_summary.groupby("dt_factor"):
-        ax.plot(c["n"], c["cpu_gflops"], marker=markers[f], linestyle="--", label=rf"CPU, dt = {f} $h^2$")
-    ax.set(xscale="log", xlabel="n (unknowns)", ylabel="GFLOP/s", title="GFLOP/s vs total unknowns (n)")
-    ax.set_xticks(gpu_summary["n"].unique(),
-                labels=[f"{n:.0f}" for n in gpu_summary["n"].unique()], minor=False)
+        ax.plot(c["N"], c["cpu_gflops"], marker=markers[f], linestyle="--", label=rf"CPU, dt = {f} $h^2$")
+    ax.set(xscale="log", xlabel="N (nodes per edge)", ylabel="GFLOP/s",
+        title="GFLOP/s vs nodes per edge (N)")
+    ax.set_xticks(gpu_summary["N"].unique(), labels=gpu_summary["N"].unique(), minor=False)
     ax.xaxis.set_minor_formatter(plt.NullFormatter())
 
     ax.legend()
@@ -109,37 +109,39 @@ def plot_throughput_vs_n(gpu_summary, cpu_summary):
     fig.tight_layout()
     return fig, ax
 
-def plot_time_per_step_vs_n(gpu_summary, cpu_summary):
+def plot_time_per_step_vs_N(gpu_summary, cpu_summary):
     """
-        The time per RK4 step should scale as n^2
+        The time per RK4 step should scale as N^2
         each step does 4 matrix-vector products A*u (one per RK4 stage)
         Each product touches every entry:
             y_i = sum_j A_ij * u_j  ->  n multiplies and n adds, n rows
             cost per matrix-vector product = 2n^2 FLOPs
         FLOPS per step = 4 x 2n^2 = 8n^2  ->  n^2
+        n = 3(N - 1) unknowns, so n^2 ~ N^2
 
-        dividing runtime by steps removes the steps ~ h^-2 factor,
+        dividing runtime by steps removes the steps ~ N^2 factor,
         leaving only the per-step time cost
-        
+
         Calc for theoretical line
-        assume t(n) = C n^2
-        get t_max for n_max
-        C = t_max / n_max^2
-        then t(n) = (t_max / n_max^2) * n^2
-                = t_max * (n / n_max)^2
+        assume t(N) = C N^2
+        get t_max for N_max
+        C = t_max / N_max^2
+        then t(N) = (t_max / N_max^2) * N^2
+                = t_max * (N / N_max)^2
     """
 
     fig, ax = plt.subplots(figsize=(6, 4.5))
     for f, g in gpu_summary.groupby("dt_factor"):
-        ax.plot(g["n"], g["ms_per_step"], marker=markers[f], label=rf"GPU, dt = {f} $h^2$")
+        ax.plot(g["N"], g["ms_per_step"], marker=markers[f], label=rf"GPU, dt = {f} $h^2$")
     for f, c in cpu_summary.groupby("dt_factor"):
-        ax.plot(c["n"], c["cpu_ms_per_step"], marker=markers[f], linestyle="--", label=rf"CPU, dt = {f} $h^2$")
-    n_ref = np.array([gpu_summary["n"].min(), gpu_summary["n"].max()])
-    ax.plot(n_ref, gpu_summary["ms_per_step"].iloc[-1] * (n_ref / n_ref[-1])**2, "k:", label=r"$\propto n^2$")
-    ax.set(xscale="log", yscale="log", xlabel="n (unknowns)", ylabel="ms per RK4 step",
-        title="Time per RK4 step (ms) vs total unknowns (n)")
-    ax.set_xticks(gpu_summary["n"].unique(),
-            labels=[f"{n:.0f}" for n in gpu_summary["n"].unique()], minor=False)
+        ax.plot(c["N"], c["cpu_ms_per_step"], marker=markers[f], linestyle="--", label=rf"CPU, dt = {f} $h^2$")
+    largest = gpu_summary.loc[gpu_summary["N"].idxmax()]
+    N_ref = np.array([gpu_summary["N"].min(), gpu_summary["N"].max()])
+    ax.plot(N_ref, largest["ms_per_step"] * (N_ref / largest["N"])**2,
+            color="k", linestyle=":", label=r"$\propto N^2$")
+    ax.set(xscale="log", yscale="log", xlabel="N (nodes per edge)", ylabel="ms per RK4 step",
+        title="Time per RK4 step (ms) vs nodes per edge (N)")
+    ax.set_xticks(gpu_summary["N"].unique(), labels=gpu_summary["N"].unique(), minor=False)
     ax.xaxis.set_minor_formatter(plt.NullFormatter())
 
     ax.legend()
@@ -290,11 +292,11 @@ fig_runtime_vs_N, ax_runtime_vs_N = plot_total_runtime_vs_N(gpu_summary, cpu_gpu
 # Total runtime vs h
 fig_runtime_vs_h, ax_runtime_vs_h = plot_total_runtime_vs_h(gpu_summary, cpu_gpu_summary)
 
-#Throughput (GFLOP/s) vs total unknowns (n)
-fig_throughput_vs_n, ax_throughput_vs_n = plot_throughput_vs_n(gpu_summary, cpu_gpu_summary)
+# Throughput (GFLOP/s) vs nodes per edge (N)
+fig_throughput_vs_N, ax_throughput_vs_N = plot_throughput_vs_N(gpu_summary, cpu_gpu_summary)
 
-# Time per step (ms) vs total unknowns (n)
-fig_time_per_step_vs_n, ax_time_per_step_vs_n = plot_time_per_step_vs_n(gpu_summary, cpu_gpu_summary)
+# Time per step (ms) vs nodes per edge (N)
+fig_time_per_step_vs_N, ax_time_per_step_vs_N = plot_time_per_step_vs_N(gpu_summary, cpu_gpu_summary)
 
 # CPU / GPU speedup
 fig_speedup_vs_N, ax_speedup_vs_N = plot_speedup_vs_N(cpu_gpu_summary)
