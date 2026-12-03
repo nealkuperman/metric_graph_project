@@ -48,7 +48,7 @@ __global__ static void make_stage_kernel(const double *u_old, const double *k,
     */
 
     int i = blockIdx.x * blockDim.x + threadIdx.x;
-        if (i >= n){
+    if (i >= n){
         return;
     }
     u_stage[i] = u_old[i] + scale * k[i];

@@ -26,6 +26,7 @@ int metric_graph_initialize_edges(Edge *edges, int num_edges, int min_intervals)
             fprintf(stderr, "Invalid grid size\n");
             return -1;
         }
+        
         int N = (int)N_rounded;
         if (N < min_intervals) {
             printf("setting N to min_intervals of %d\n", min_intervals);
