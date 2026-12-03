@@ -16,6 +16,8 @@ extern "C" {
 
 #define NUM_EDGES 3
 
+#define SAVE_EVERY 5
+
 // The coefficients sum to zero, so the vertex fluxes cancel.
 // needed to ensure kirchhoff condition and continuity are satisfied
 static const double coefficient[NUM_EDGES] = {1.0, -2.0, 1.0};
@@ -123,8 +125,8 @@ int main(int argc, char **argv) {
         return EXIT_SUCCESS;
     }
 
-    if (argc != 5) {
-        fprintf(stderr, "Required arguments (in order): N, steps, T, run_id\n");
+    if (argc < 5 || argc > 7) {
+        fprintf(stderr, "Usage: %s N steps T run_id [snapshot_path] [save_every]\n", argv[0]);
         return EXIT_FAILURE;
     }
 
@@ -132,7 +134,8 @@ int main(int argc, char **argv) {
     int steps = atoi(argv[2]);
     double T = atof(argv[3]);
     int run_id = atoi(argv[4]);
-
+    const char *snapshot_path = argc >= 6 ? argv[5] : NULL;
+    int save_every = argc == 7 ? atoi(argv[6]) : SAVE_EVERY;
 
     if (N < 3 || steps <= 0 || T < 0.0) {
         fprintf(stderr, "Require N >= 3, steps > 0, and T >= 0\n");
@@ -313,6 +316,62 @@ int main(int argc, char **argv) {
             errors.cpu_pde_error,
             errors.gpu_pde_error,
             errors.cpu_gpu_difference);
+    }
+
+    // ========================================================
+    // Save snapshots 
+    // rerun only on GPU. Already checked that CPU and GPU agree
+    // ========================================================
+    if (snapshot_path != NULL && check_status == EXIT_SUCCESS) {
+
+        FILE *output = fopen(snapshot_path, "w");
+        if (output == NULL) {
+            perror(snapshot_path);
+            return EXIT_FAILURE;
+        }
+        
+        // Reset GPU to the original initial condition.
+        check_cuda(cudaMemcpy(old_d, U_0, vector_bytes, cudaMemcpyHostToDevice),
+                   "Restore GPU initial condition for snapshots");
+
+        fprintf(output, "method,step,time,global_index,edge,local_node,x,u\n");
+
+        for (int step = 0; step <= steps; step++) {
+
+            if (step > 0) { // skip first step (have IC)
+                check_cuda(gpu_rk4_step(A_d, n, dt, old_d, new_d,
+                                    NULL, NULL, NULL,
+                                    k1_d, k2_d, k3_d, k4_d, stage_d),
+                        "Launch GPU RK4 step");
+
+                double *temporary = old_d;
+                old_d = new_d;
+                new_d = temporary;
+            }
+            
+            if (step % save_every == 0 || step == steps) {
+                check_cuda(cudaMemcpy(gpu_result, old_d, vector_bytes, cudaMemcpyDeviceToHost), "Copy GPU snapshot to CPU");
+                double time = step * dt;
+                for (int e = 0; e < NUM_EDGES; e++) {
+                    for (int j = 1; j < edges[e].N; j++) {
+                        int index = metric_graph_node_index(&edges[e], j);
+                        double x = j * edges[e].h;
+
+                        fprintf(output, "GPU,%d,%.17g,%d,%d,%d,%.17g,%.17g\n",
+                                step, time, index, e, j, x, gpu_result[index]);
+                    }
+                }
+            }
+
+        }
+
+
+        // Check the file once after all snapshots have been written.
+        int file_error = ferror(output);
+        if (fclose(output) != 0 || file_error) {
+            fprintf(stderr, "Could not write %s\n", snapshot_path);
+            return EXIT_FAILURE;
+        }
     }
 
     // ========================================================
