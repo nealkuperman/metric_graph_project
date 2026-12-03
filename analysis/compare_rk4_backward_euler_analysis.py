@@ -13,6 +13,7 @@ if __name__ == "__main__":
     u = final["u"].to_numpy()
     # print(rk4.head())
     # print(final.head())
+
     print(final["method"].unique())
     for edge_id in final["edge"].unique():
         for method in final["method"].unique():

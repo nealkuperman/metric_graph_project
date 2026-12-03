@@ -355,12 +355,11 @@ int main(int argc, char **argv) {
                     for (int j = 1; j < edges[e].N; j++) {
                         int index = metric_graph_node_index(&edges[e], j);
                         double x = j * edges[e].h;
-                fprintf(output, "GPU,%d,%.17g,%.17g,%d,%.17g,%d,%d,%d,%.17g,%.17g\n",
-                        N, edges[e].h, dt, step, time, index, e, j, x, gpu_result[index]);
+                        fprintf(output, "GPU,%d,%.17g,%.17g,%d,%.17g,%d,%d,%d,%.17g,%.17g\n",
+                                N, edges[e].h, dt, step, time, index, e, j, x, gpu_result[index]);
                     }
                 }
             }
-
         }
 
 
