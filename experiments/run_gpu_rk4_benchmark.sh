@@ -23,6 +23,9 @@ for N in $N_VALUES; do
 
         while [ "$run_id" -le "$RUNS" ]; do
 
+            printf 'Running GPU RK4: N=%s, dt factor=%s, steps=%s, run %s of %s\n' \
+                "$N" "$factor" "$steps" "$run_id" "$RUNS"
+
             if [ "$run_id" -eq 1 ]; then
                 ./gpu_rk4_benchmark "$N" "$steps" "$FINAL_TIME" "$run_id" \
                     "gpu_history_N${N}_steps${steps}.csv" "$SAVE_EVERY" \
