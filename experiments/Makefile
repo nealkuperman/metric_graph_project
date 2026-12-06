@@ -7,7 +7,7 @@ INCLUDE = ../include
 TARGET  = compare_rk4_backward_euler
 OUTPUT  = rk4_vs_backward_euler.csv
 NVCC = nvcc
-NVCCFLAGS = -std=c++11 -O2
+NVCCFLAGS = -std=c++11 -O2 -lineinfo
 
 GPU_BENCHMARK = cpu_gpu_rk4_benchmark
 GPU_BENCHMARK_SOURCES = \
